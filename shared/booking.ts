@@ -1,7 +1,12 @@
 // Общий контракт заявки: его используют браузер и сервер.
 import { MAX_SEATS_PER_BOOKING } from './slots.ts';
 
-export type BookingStatus = 'new' | 'confirmed';
+export type BookingStatus = 'new' | 'confirmed' | 'cancelled';
+export type Slot = 'morning' | 'evening';
+
+export function isSlot(value: unknown): value is Slot {
+  return value === 'morning' || value === 'evening';
+}
 
 // HW-Б1: добавьте тип сеанса, обязательное поле slot и статус отменённой заявки.
 export interface Booking {
@@ -10,12 +15,14 @@ export interface Booking {
   seats: number;
   status: BookingStatus;
   source: 'web';
+  slot: Slot;
 }
 
 // Поля, которые пользователь отправляет в POST. HW-Б1: добавьте slot.
 export interface BookingInput {
   name: string;
   seats: number;
+  slot: Slot;
 }
 
 // Проверка данных во время работы программы. Тип Booking сам данные не проверяет.
@@ -27,9 +34,10 @@ export function isBooking(value: unknown): value is Booking {
     && typeof row.name === 'string' && row.name.trim().length > 0
     && typeof row.seats === 'number' && Number.isInteger(row.seats)
     && row.seats >= 1 && row.seats <= MAX_SEATS_PER_BOOKING
-    && (row.status === 'new' || row.status === 'confirmed')
+    && (row.status === 'new' || row.status === 'confirmed' || row.status === 'cancelled')
     // HW-Б1: проверьте сеанс и допустите статус отменённой заявки.
-    && row.source === 'web';
+    && row.source === 'web'
+    && isSlot(row.slot);
 }
 
 export function parseBookings(value: unknown): Booking[] {
